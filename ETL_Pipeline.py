@@ -42,11 +42,11 @@ def create_session() -> requests.Session:
 
 # Adesso che abbiamo una connessione stabile possiamo usarla per estrarre dati su CV e skill
 # Questi sono il formato standard degli url di chiamata
-skills_url_BASE = "https://apim.people.deloitte/MRS?email={email}"
-cv_url_BASE = "https://apim.people.deloitte/personresumes?email={email}"
-lingue_url_BASE = "https://apim.people.deloitte/deloitteinformation?email={email}"
-add_lingue_url_BASE = "https://apim.people.deloitte/people?email={email}"
-askmeabout_url_BASE = "https://apim.people.deloitte/Businesscard?email={email}"
+skills_url_BASE = "https://company/MRS?email={email}"
+cv_url_BASE = "https://company/personresumes?email={email}"
+lingue_url_BASE = "https://company/deloitteinformation?email={email}"
+add_lingue_url_BASE = "https://company/people?email={email}"
+askmeabout_url_BASE = "https://company/Businesscard?email={email}"
 
 
 def estrattore_dati(email: str, sessione: requests.Session) -> Optional[Dict[str, Any]]:
