@@ -13,28 +13,28 @@ from openpyxl import load_workbook
 
 ##############################################################################################
 # L'idea di questa sezione è:
-# stabilire una connessione stabile ed autorizzata via TOKEN per estrarre i dati dal DPN
-# estrarre tutti i dati pertinenti da DPN leggendo le chiamate JSON dal front-end
+# stabilire una connessione stabile ed autorizzata via TOKEN per estrarre i dati dal portale
+# estrarre tutti i dati pertinenti dal portale leggendo le chiamate JSON dal front-end
 ##############################################################################################
 
 def create_session() -> requests.Session:
     """
     Creiamo una sessione HTTP persistente e centralizzata. Riduce latenza tramite Connection Pooling
     input - None
-    output - sessione HTTP con headers preconfigurati per l'autenticazione e la comunicazione con l'API DPN
+    output - sessione HTTP con headers preconfigurati per l'autenticazione e la comunicazione con l'API del portale
     """
     sesh = requests.Session()
-    token = os.getenv("DELOITTE_API_TOKEN")  # token va inserito in questa variabile tramite il terminal
+    token = os.getenv("company_API_TOKEN")  # token va inserito in questa variabile tramite il terminal
     if not token:
-        raise ValueError("Token mancante: imposta la variabile d'ambiente DELOITTE_API_TOKEN")
+        raise ValueError("Token mancante: imposta la variabile d'ambiente company_API_TOKEN")
         
-    # tutti questi parametri si trovano nella sezione headers delle chiamate JSON quando fai inspect della pagina DPN
+    # tutti questi parametri si trovano nella sezione headers delle chiamate JSON quando fai inspect della pagina nel portale
     sesh.headers.update({
         "Authorization": f"Bearer {token}",
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
         "Accept": "application/json, text/plain, */*",
         "Accept-Language": "en-GB,en-US;q=0.9,en;q=0.8,it;q=0.7",
-        "Origin": "https://people.deloitte",
+        "Origin": "https://filler",
         "Connection": "keep-alive"
     })
     return sesh
@@ -42,16 +42,16 @@ def create_session() -> requests.Session:
 
 # Adesso che abbiamo una connessione stabile possiamo usarla per estrarre dati su CV e skill
 # Questi sono il formato standard degli url di chiamata
-skills_url_BASE = "https://company/MRS?email={email}"
-cv_url_BASE = "https://company/personresumes?email={email}"
-lingue_url_BASE = "https://company/deloitteinformation?email={email}"
-add_lingue_url_BASE = "https://company/people?email={email}"
-askmeabout_url_BASE = "https://company/Businesscard?email={email}"
+skills_url_BASE = "https://filler={email}"
+cv_url_BASE = "https://filler={email}"
+lingue_url_BASE = "https://filler={email}"
+add_lingue_url_BASE = "filler={email}"
+askmeabout_url_BASE = "filler={email}"
 
 
 def estrattore_dati(email: str, sessione: requests.Session) -> Optional[Dict[str, Any]]:
     """
-    Legge le chiamate JSON dal sito DPN e importa i dati rilevanti.
+    Legge le chiamate JSON dal portale e importa i dati rilevanti.
     Pulisce i dati, estraendo le informazioni necessarie e le colloca in un unico dizionario.
     input - email del dipendente di cui vogliamo estrarre i dati, sessione HTTP creata con create_session()
     output - Un oggetto Dict con le informazioni rilevanti all'analisi, o None in caso di errori di rete o altri problemi durante l'estrazione
@@ -65,7 +65,7 @@ def estrattore_dati(email: str, sessione: requests.Session) -> Optional[Dict[str
 
     # Inseriamo un try statement per prevenire interruzioni di rete per esempio problemi wifi, scadenza token etc.
     try:
-        # estrazione dati grezzi JSON da DPN
+        # estrazione dati grezzi JSON dal portale
         risposta_skills = sessione.get(skills_url, timeout=60)
         risposta_skills.raise_for_status()  # se riceve un 200 code, non fa nulla. Se riceve un 400, lancia un errore HTTP
         skills_data = risposta_skills.json()  # converte JSON in struttura nativa python
@@ -165,7 +165,6 @@ class Profile(BaseModel):
     info: List[str] = Field(default_factory=list)
     add_lingue: str = ""
     askmeabout: List[str] = Field(default_factory=list)
-    certifications: List[str] = Field(default_factory=list)
 
     @model_validator(mode="before")
     @classmethod
@@ -184,23 +183,23 @@ class Profile(BaseModel):
                     last_update = str(raw_date).split("T")[0]
 
             # Questi blocchi vanno a prendere i pezzi delle chiamate JSON grezze che ci servono dai dizionari nidificati
-            skills_data = data.get("personSkills") or {}  # questo personSkills è una chiave nel nostro pacchetto dati
-            raw_skills = skills_data.get("personSkills", []) or []  # questo personSkills è la chiave nel dizionario JSON
+            skills_data = data.get("filler") or {}  # questo personSkills è una chiave nel nostro pacchetto dati
+            raw_skills = skills_data.get("filler", []) or []  # questo personSkills è la chiave nel dizionario JSON
 
-            info = data.get("info") or {}
-            person_dict = info.get("personProfessionalInformation") or {}
-            result_info_dict = person_dict.get("result") or {}
-            raw_info = result_info_dict.get("languageInfo") or []
+            info = data.get("filler") or {}
+            person_dict = info.get("filler") or {}
+            result_info_dict = person_dict.get("filler") or {}
+            raw_info = result_info_dict.get("filler") or []
 
-            add_lingue = data.get("add_lingue") or {}
-            spec_dict = add_lingue.get("Specializationsdetails") or {}
-            p_a_i_dict = spec_dict.get("personAdditionalInformation") or {}
-            result_add_lang_dict = p_a_i_dict.get("result") or {}
-            raw_add_lingue = result_add_lang_dict.get("additionalLanguages") or ""
+            add_lingue = data.get("filler") or {}
+            spec_dict = add_lingue.get("filler") or {}
+            p_a_i_dict = spec_dict.get("filler") or {}
+            result_add_lang_dict = p_a_i_dict.get("filler") or {}
+            raw_add_lingue = result_add_lang_dict.get("filler") or ""
 
-            askmeabout = data.get("askmeabout") or {}
-            person_ama = askmeabout.get("personAskMeAbouts") or {}
-            result_askmeabout = person_ama.get("result") or []
+            askmeabout = data.get("filler") or {}
+            person_ama = askmeabout.get("filler") or {}
+            result_askmeabout = person_ama.get("filler") or []
 
             askmeabout_list: List[str] = []
             if isinstance(result_askmeabout, list) and len(result_askmeabout) > 0:
@@ -210,15 +209,15 @@ class Profile(BaseModel):
                         if tagname:
                             askmeabout_list.append(tagname)
 
-            certifications = data.get("certifications") or {}
-            person_cert = certifications.get("personCertifications") or {}
-            result_certifications = person_cert.get("result") or []
+            certifications = data.get("filler") or {}
+            person_cert = certifications.get("filler") or {}
+            result_certifications = person_cert.get("filler") or []
 
             certifications_list: List[str] = []
             if isinstance(result_certifications, list) and len(result_certifications) > 0:
                 for cert in result_certifications:
                     if isinstance(cert, dict):
-                        cert_name = cert.get("certification", "").strip().lower()
+                        cert_name = cert.get("filler", "").strip().lower()
                         if cert_name:
                             certifications_list.append(cert_name)
 
